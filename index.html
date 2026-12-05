@@ -1,0 +1,948 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WeCheat</title>
+<meta name="description" content="WeCheat — a Discord server about cheating in Minecraft, cheating in general, and graphics design.">
+<meta name="theme-color" content="#0a0a0a">
+<meta property="og:title" content="WeCheat">
+<meta property="og:description" content="Rules are suggestions. A Discord server about cheating and graphics design.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%230a0a0a'/%3E%3Cpolygon points='50,12 60,40 90,40 66,58 75,86 50,69 25,86 34,58 10,40 40,40' fill='%23c1000f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0a0a;
+  --fg:#efefef;
+  --mute:rgba(239,239,239,.55);
+  --dim:rgba(239,239,239,.28);
+  --line:rgba(239,239,239,.07);
+  --line2:rgba(239,239,239,.14);
+  --red:#c1000f;
+  --ease:cubic-bezier(.16,1,.3,1);
+  --ease-io:cubic-bezier(.76,0,.24,1);
+  --display:'Archivo Black','Arial Black',sans-serif;
+  --body:'Space Grotesk',system-ui,sans-serif;
+  --cell:64px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  background:var(--bg);color:var(--fg);font-family:var(--body);
+  font-size:18px;line-height:1.5;letter-spacing:-.01em;
+  overflow-x:hidden;-webkit-font-smoothing:antialiased;
+}
+body.loading{overflow:hidden}
+a{color:inherit;text-decoration:none}
+::selection{background:var(--fg);color:var(--bg)}
+
+/* ---------- background layers ---------- */
+.gridbg,#grid,.vignette,.noise{position:fixed;inset:0;pointer-events:none}
+.gridbg{
+  z-index:0;
+  background-image:
+    linear-gradient(var(--line) 1px,transparent 1px),
+    linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:var(--cell) var(--cell);
+  -webkit-mask-image:radial-gradient(ellipse 80% 70% at 50% 45%,#000 25%,transparent 90%);
+          mask-image:radial-gradient(ellipse 80% 70% at 50% 45%,#000 25%,transparent 90%);
+}
+#grid{z-index:1;width:100%;height:100%;
+  -webkit-mask-image:radial-gradient(ellipse 80% 70% at 50% 45%,#000 25%,transparent 90%);
+          mask-image:radial-gradient(ellipse 80% 70% at 50% 45%,#000 25%,transparent 90%);
+}
+.vignette{z-index:2;background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.65) 100%)}
+.noise{
+  z-index:3;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+main,footer,nav{position:relative;z-index:5}
+
+/* ---------- cursor ---------- */
+.cursor{
+  position:fixed;top:0;left:0;z-index:100;pointer-events:none;
+  width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;
+  background:#fff;mix-blend-mode:difference;
+  transition:width .35s var(--ease),height .35s var(--ease),margin .35s var(--ease),opacity .3s;
+  opacity:0;
+}
+.cursor.on{opacity:1}
+.cursor.big{width:56px;height:56px;margin:-28px 0 0 -28px}
+@media (hover:none),(pointer:coarse){.cursor{display:none}}
+
+/* ---------- pill nav ---------- */
+nav{
+  position:fixed;top:20px;left:50%;z-index:50;
+  transform:translate(-50%,-160%);
+  transition:transform 1s var(--ease);
+}
+body.ui-in nav{transform:translate(-50%,0)}
+.pill{
+  position:relative;display:flex;align-items:center;gap:2px;padding:6px;
+  background:rgba(14,14,14,.6);
+  -webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);
+  border:1px solid var(--line2);border-radius:999px;
+  box-shadow:0 10px 40px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.05);
+}
+.pill-ind{
+  position:absolute;top:6px;bottom:6px;left:0;width:0;border-radius:999px;
+  background:rgba(239,239,239,.1);border:1px solid var(--line2);
+  transition:transform .5s var(--ease),width .5s var(--ease),opacity .3s;
+  opacity:0;pointer-events:none;
+}
+.pill a.nl{
+  position:relative;z-index:1;padding:9px 18px;border-radius:999px;
+  font-size:13px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--mute);transition:color .3s;white-space:nowrap;
+}
+.pill a.nl:hover,.pill a.nl.active{color:var(--fg)}
+.pill a.join{
+  position:relative;z-index:1;margin-left:4px;padding:9px 18px;border-radius:999px;
+  font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+  background:var(--fg);color:var(--bg);white-space:nowrap;
+  transition:transform .4s var(--ease),background .3s;
+}
+.pill a.join:hover{transform:scale(1.05)}
+@media (max-width:560px){
+  nav{top:12px;width:calc(100% - 20px)}
+  .pill{justify-content:space-between}
+  .pill a.nl{padding:9px 10px;font-size:11px;letter-spacing:.05em}
+  .pill a.join{padding:9px 12px;font-size:11px;margin-left:0}
+}
+
+/* ---------- hero + logo ---------- */
+#top{
+  min-height:min(100svh,1100px);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:120px 20px 90px;text-align:center;position:relative;
+}
+.logo-wrap{perspective:900px}
+.logo{
+  position:relative;display:inline-block;text-align:left;
+  font-family:var(--display);text-transform:uppercase;
+  font-size:clamp(3.4rem,15.5vw,11.5rem);line-height:.84;letter-spacing:-.045em;
+  color:#f4f4f4;
+  transform:skewX(-10deg);
+  text-shadow:0 .035em 0 rgba(0,0,0,.55);
+  padding:.06em .1em .1em 0;
+  will-change:transform;
+  user-select:none;
+}
+.logo .line{display:block;overflow:hidden;padding:.04em .06em .02em 0;margin-right:-.06em}
+.logo .l-we{margin-left:1.02em}
+.logo .ch{
+  display:inline-block;transform:translateY(112%) skewY(8deg);
+  transition:transform 1.1s var(--ease);
+  transition-delay:calc(var(--i) * 75ms + 150ms);
+}
+body.logo-in .logo .ch{transform:none}
+.logo .star{
+  position:absolute;left:-.04em;top:.62em;width:.62em;height:.62em;
+  transform:scale(0) rotate(-200deg);
+  transition:transform 1.2s var(--ease) .1s;
+  filter:drop-shadow(0 .02em .03em rgba(0,0,0,.6)) drop-shadow(0 0 .25em rgba(193,0,15,.35));
+}
+body.logo-in .logo .star{transform:scale(1) rotate(-8deg)}
+.logo.glitch{animation:glitch .38s steps(2,end) 1}
+@keyframes glitch{
+  0%{transform:skewX(-10deg)}
+  15%{transform:skewX(-10deg) translateX(-7px);text-shadow:5px 0 var(--red),-5px 0 #fff}
+  35%{transform:skewX(-10deg) translateX(6px);clip-path:inset(35% 0 38% 0)}
+  55%{transform:skewX(-10deg) translateX(-4px);clip-path:inset(62% 0 8% 0);text-shadow:-4px 0 var(--red)}
+  75%{transform:skewX(-10deg) translateX(3px);clip-path:inset(8% 0 70% 0)}
+  100%{transform:skewX(-10deg);clip-path:none}
+}
+.scan{
+  position:absolute;left:-10%;right:-10%;height:2px;top:0;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);
+  opacity:0;
+}
+body.ui-in .scan{animation:scan 5.5s linear 1.2s infinite}
+@keyframes scan{0%{top:-5%;opacity:0}8%{opacity:.7}50%{opacity:.2}92%{opacity:.7}100%{top:105%;opacity:0}}
+
+.tagline{
+  margin-top:clamp(28px,5vh,56px);min-height:1.6em;
+  font-size:clamp(.8rem,2.2vw,1rem);font-weight:500;letter-spacing:.28em;text-transform:uppercase;color:var(--mute);
+  opacity:0;transform:translateY(12px);
+  transition:opacity 1.2s var(--ease),transform 1.2s var(--ease);
+}
+.tagline::before{content:"// ";color:var(--dim)}
+body.ui-in .tagline{opacity:1;transform:none}
+.cue{
+  position:absolute;bottom:30px;left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+  font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--dim);
+  opacity:0;transition:opacity 1.2s var(--ease) .4s;
+}
+body.ui-in .cue{opacity:1}
+.cue i{display:block;width:1px;height:46px;background:linear-gradient(var(--fg),transparent);transform-origin:top;animation:cue 2.2s var(--ease-io) infinite}
+@keyframes cue{0%{transform:scaleY(0)}50%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
+
+/* ---------- shared ---------- */
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.label{
+  display:flex;align-items:center;gap:14px;
+  font-size:12px;font-weight:500;letter-spacing:.24em;text-transform:uppercase;color:var(--mute);
+  margin-bottom:36px;
+}
+.label::after{content:"";height:1px;width:64px;background:var(--line2)}
+.reveal{opacity:0;transform:translateY(30px);transition:opacity .9s var(--ease),transform .9s var(--ease);transition-delay:var(--d,0ms)}
+.reveal.in{opacity:1;transform:none}
+
+/* ---------- about ---------- */
+#about{padding:clamp(100px,18vh,200px) 0 clamp(80px,14vh,160px)}
+.statement{
+  font-family:var(--display);text-transform:uppercase;
+  font-size:clamp(1.9rem,5.6vw,4.4rem);line-height:1.02;letter-spacing:-.035em;max-width:1050px;
+}
+.statement .w{opacity:.14;transition:opacity .5s var(--ease)}
+.statement .w.lit{opacity:1}
+.sub{margin-top:44px;max-width:520px;color:var(--mute);font-size:1.02rem}
+
+/* ---------- domains ---------- */
+#domains{padding:40px 0 clamp(90px,14vh,170px)}
+.cards{
+  display:grid;grid-template-columns:repeat(12,1fr);gap:1px;
+  background:var(--line2);border:1px solid var(--line2);border-radius:22px;overflow:hidden;
+}
+.card{
+  position:relative;background:var(--bg);padding:34px 32px 36px;min-height:300px;
+  display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;
+}
+.card:nth-child(1){grid-column:span 7}
+.card:nth-child(2){grid-column:span 5}
+.card:nth-child(3){grid-column:span 5}
+.card:nth-child(4){grid-column:span 7}
+.card::before{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s;
+  background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.09),transparent 60%);
+}
+.card:hover::before{opacity:1}
+.card .num{
+  font-family:var(--display);font-size:clamp(3.4rem,7vw,5.5rem);line-height:1;letter-spacing:-.04em;
+  color:transparent;-webkit-text-stroke:1px var(--line2);
+  transition:-webkit-text-stroke-color .4s,transform .6s var(--ease);
+}
+.card:hover .num{-webkit-text-stroke-color:rgba(239,239,239,.7);transform:translateX(8px)}
+.card h3{
+  font-family:var(--display);text-transform:uppercase;font-weight:400;
+  font-size:clamp(1.4rem,2.6vw,2rem);letter-spacing:-.03em;line-height:1;margin-bottom:12px;
+}
+.card p{color:var(--mute);font-size:.98rem;max-width:380px}
+.card .tag{
+  position:absolute;top:30px;right:30px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);
+}
+@media (max-width:860px){
+  .card:nth-child(n){grid-column:span 12;min-height:240px}
+}
+
+/* ---------- marquee ---------- */
+.marquee{overflow:hidden;border-block:1px solid var(--line2);padding:18px 0;position:relative;z-index:5;background:rgba(10,10,10,.6)}
+.track{display:flex;width:max-content;animation:marq 32s linear infinite}
+.marquee:hover .track{animation-play-state:paused}
+.track span{
+  display:flex;align-items:center;gap:clamp(20px,3vw,40px);padding-right:clamp(20px,3vw,40px);
+  font-family:var(--display);text-transform:uppercase;white-space:nowrap;
+  font-size:clamp(1.7rem,4.6vw,3.6rem);line-height:1;letter-spacing:-.04em;
+  color:transparent;-webkit-text-stroke:1px rgba(239,239,239,.55);
+}
+.track span b{font-weight:400;transition:color .3s,-webkit-text-stroke-color .3s}
+.track span b:hover{color:var(--fg)}
+.track span a.egg{
+  font-weight:400;cursor:pointer;
+  transition:color .45s var(--ease),-webkit-text-stroke-color .45s var(--ease),text-shadow .45s var(--ease);
+}
+.track .egg:hover{
+  color:#fff;-webkit-text-stroke-color:#fff;
+  text-shadow:0 0 .1em rgba(255,255,255,.9),0 0 .35em rgba(255,255,255,.55),0 0 .9em rgba(193,0,15,.65);
+  animation:egg 1.6s ease-in-out infinite;
+}
+@keyframes egg{
+  50%{text-shadow:0 0 .14em #fff,0 0 .55em rgba(255,255,255,.7),0 0 1.3em rgba(193,0,15,.85)}
+}
+.egg-tip{
+  position:fixed;top:0;left:0;z-index:90;pointer-events:none;white-space:nowrap;
+  padding:10px 18px;border-radius:999px;background:var(--fg);color:var(--bg);
+  font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;
+  box-shadow:0 0 40px rgba(255,255,255,.35),0 0 80px rgba(193,0,15,.35);
+  opacity:0;transition:opacity .35s var(--ease);
+}
+.egg-tip.on{opacity:1}
+@media (hover:none),(pointer:coarse){.egg-tip{display:none}}
+.track svg{width:.5em;height:.5em;flex:none}
+@keyframes marq{to{transform:translateX(-50%)}}
+
+/* ---------- join ---------- */
+#join{padding:clamp(48px,8vh,96px) 0 clamp(90px,14vh,150px);text-align:center}
+#join .label{justify-content:center}
+#join .label::before{content:"";height:1px;width:64px;background:var(--line2)}
+.big{
+  font-family:var(--display);text-transform:uppercase;
+  font-size:clamp(3rem,12vw,9.5rem);line-height:.88;letter-spacing:-.05em;margin-bottom:54px;
+}
+.big em{font-style:normal;color:transparent;-webkit-text-stroke:1px rgba(239,239,239,.6)}
+.cta{
+  position:relative;display:inline-flex;align-items:center;gap:14px;
+  padding:22px 38px;border-radius:999px;background:var(--fg);color:var(--bg);
+  font-weight:600;font-size:14px;letter-spacing:.14em;text-transform:uppercase;
+  transition:background .4s,color .4s,box-shadow .4s;
+  box-shadow:0 0 0 0 rgba(239,239,239,.25);
+  will-change:transform;
+}
+.cta:hover{box-shadow:0 0 0 10px rgba(239,239,239,.08),0 0 60px rgba(239,239,239,.2)}
+.cta svg{width:16px;height:16px;transition:transform .5s var(--ease)}
+.cta:hover svg{transform:translate(4px,-4px)}
+.cta .inner{display:inline-flex;align-items:center;gap:14px}
+.note{margin-top:26px;color:var(--dim);font-size:.85rem;letter-spacing:.04em}
+
+footer{
+  border-top:1px solid var(--line);padding:28px 24px 36px;
+  display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);
+  max-width:1180px;margin:0 auto;
+}
+footer a:hover{color:var(--fg)}
+
+/* ---------- invite pop-up ---------- */
+.wcinvite{
+  position:fixed;right:24px;bottom:24px;z-index:60;width:min(340px,calc(100vw - 32px));
+  padding:24px 24px 22px;border-radius:22px;
+  background:rgba(14,14,14,.72);
+  -webkit-backdrop-filter:blur(20px) saturate(140%);backdrop-filter:blur(20px) saturate(140%);
+  border:1px solid var(--line2);
+  box-shadow:0 24px 70px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.06);
+  opacity:0;visibility:hidden;transform:translateY(26px) scale(.97);transform-origin:bottom right;
+  transition:opacity .7s var(--ease),transform .7s var(--ease),visibility 0s linear .7s;
+}
+.wcinvite{animation:invIn .8s var(--ease) 4s forwards}
+@keyframes invIn{from{opacity:0;visibility:hidden;transform:translateY(26px) scale(.97)}to{opacity:1;visibility:visible;transform:none}}
+.wcinvite.show{animation:none;opacity:1;visibility:visible;transform:none;transition-delay:0s}
+.inv-off{position:absolute;width:0;height:0;opacity:0;pointer-events:none}
+.inv-off:checked~.wcinvite{display:none}
+.wcinvite.top{position:absolute;top:96px;bottom:auto;transform-origin:top right}
+.wcinvite .inv-label{
+  display:flex;align-items:center;gap:10px;margin-bottom:14px;
+  font-size:11px;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--mute);
+}
+.wcinvite .inv-label i{width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 12px var(--red);animation:blink 1.8s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
+.wcinvite h3{
+  font-family:var(--display);font-weight:400;text-transform:uppercase;
+  font-size:1.55rem;line-height:.95;letter-spacing:-.035em;margin-bottom:12px;
+}
+.wcinvite p{font-size:.92rem;line-height:1.5;color:var(--mute);margin-bottom:8px}
+.wcinvite ul{list-style:none;margin:14px 0 20px;display:flex;flex-wrap:wrap;gap:8px}
+.wcinvite li{
+  padding:6px 12px;border:1px solid var(--line2);border-radius:999px;
+  font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--fg);
+}
+.wcinvite .inv-cta{
+  display:flex;align-items:center;justify-content:center;gap:10px;width:100%;
+  padding:15px 22px;border-radius:999px;background:var(--fg);color:var(--bg);
+  font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;
+  transition:transform .4s var(--ease),box-shadow .4s;
+}
+.wcinvite .inv-cta:hover{transform:scale(1.03);box-shadow:0 0 40px rgba(239,239,239,.2)}
+.wcinvite .inv-cta svg{width:14px;height:14px}
+.wcinvite .inv-x{
+  position:absolute;top:14px;right:14px;width:30px;height:30px;border-radius:50%;
+  display:grid;place-items:center;background:transparent;border:1px solid var(--line2);
+  color:var(--mute);cursor:pointer;transition:color .3s,background .3s,transform .4s var(--ease);
+}
+.wcinvite .inv-x:hover{color:var(--fg);background:rgba(239,239,239,.08);transform:rotate(90deg)}
+.wcinvite .inv-x svg{width:12px;height:12px}
+@media (max-width:560px){.wcinvite{right:16px;left:16px;bottom:16px;width:auto}}
+
+/* ---------- mystery layer (all transform/opacity, GPU-cheap) ---------- */
+.flash{
+  position:fixed;top:0;left:0;z-index:2;width:900px;height:900px;margin:-450px 0 0 -450px;pointer-events:none;
+  background:radial-gradient(circle closest-side,rgba(255,255,255,.08),rgba(255,255,255,.025) 45%,transparent);
+  opacity:0;transition:opacity .8s;will-change:transform;
+}
+.flash.on{opacity:1}
+@media (hover:none),(pointer:coarse){.flash{display:none}}
+
+.logo-wrap{position:relative}
+.logo-wrap::before{
+  content:"";position:absolute;inset:-35% -25%;z-index:-1;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(255,255,255,.11),rgba(255,255,255,.03) 55%,transparent);
+  opacity:0;transition:opacity 2s var(--ease) .6s;
+}
+body.logo-in .logo-wrap::before{opacity:1;animation:breathe 6s ease-in-out 2.6s infinite}
+@keyframes breathe{50%{opacity:.5}}
+
+.hud{
+  position:fixed;z-index:40;display:flex;align-items:center;gap:10px;pointer-events:none;
+  font-size:11px;font-weight:500;letter-spacing:.22em;text-transform:uppercase;
+  font-variant-numeric:tabular-nums;color:rgba(239,239,239,.38);
+  opacity:0;transition:opacity 1.4s var(--ease) .8s;
+}
+body.ui-in .hud{opacity:1}
+.hud.tl{top:34px;left:28px}
+.hud.tr{top:12px;right:16px;font-size:10px}
+.hud.bl{bottom:28px;left:28px}
+.hud .dot{width:6px;height:6px;border-radius:50%;background:var(--red);box-shadow:0 0 10px var(--red);animation:blink 1.8s ease-in-out infinite}
+body.scrolled .hud:not(.tr){opacity:0;transition:opacity .5s var(--ease)}
+@media (max-width:760px){.hud:not(.tr){display:none}}
+
+.redact{position:relative;display:inline-block}
+.redact::after{
+  content:"";position:absolute;inset:.08em -.06em .0em;background:var(--bar,currentColor);
+  transform-origin:left;transition:transform .7s var(--ease);
+}
+.card .redact,.sub .redact,.label .redact{--bar:#888}
+.big .redact::after{inset:-.02em -.05em -.04em}
+.redact.peek::after{transform:scaleX(0);transform-origin:right}
+@media (hover:hover){.redact:hover::after{transform:scaleX(0);transform-origin:right}}
+@media (hover:none){.w.lit.redact::after,.in .redact::after{transform:scaleX(0);transform-origin:right;transition-delay:.9s}}
+
+.card::after{
+  content:"";position:absolute;inset:16px;pointer-events:none;opacity:0;
+  background:
+    linear-gradient(var(--fg),var(--fg)) 0 0/12px 1px no-repeat,
+    linear-gradient(var(--fg),var(--fg)) 0 0/1px 12px no-repeat,
+    linear-gradient(var(--fg),var(--fg)) 100% 0/12px 1px no-repeat,
+    linear-gradient(var(--fg),var(--fg)) 100% 0/1px 12px no-repeat,
+    linear-gradient(var(--fg),var(--fg)) 0 100%/12px 1px no-repeat,
+    linear-gradient(var(--fg),var(--fg)) 0 100%/1px 12px no-repeat,
+    linear-gradient(var(--fg),var(--fg)) 100% 100%/12px 1px no-repeat,
+    linear-gradient(var(--fg),var(--fg)) 100% 100%/1px 12px no-repeat;
+  transition:opacity .5s var(--ease),inset .6s var(--ease);
+}
+.card:hover::after{opacity:.7;inset:10px}
+
+
+/* ---------- paid work ---------- */
+#commissions{padding:20px 0 clamp(90px,14vh,170px)}
+.comm{display:grid;grid-template-columns:1fr 1.1fr;gap:clamp(36px,7vw,110px);align-items:start}
+.comm-h{
+  font-family:var(--display);font-weight:400;text-transform:uppercase;
+  font-size:clamp(2.6rem,6.4vw,5.4rem);line-height:.9;letter-spacing:-.045em;
+}
+.comm-h em{font-style:normal;color:transparent;-webkit-text-stroke:1px rgba(239,239,239,.6)}
+.row{
+  display:flex;gap:22px;padding:28px 0;border-top:1px solid var(--line2);
+}
+.row:nth-of-type(2){border-bottom:1px solid var(--line2)}
+.row .n{
+  font-family:var(--display);font-size:1.1rem;color:var(--dim);flex:none;width:28px;padding-top:6px;
+  transition:color .4s;
+}
+.row h3{
+  font-family:var(--display);font-weight:400;text-transform:uppercase;
+  font-size:clamp(1.3rem,2.4vw,1.8rem);letter-spacing:-.03em;line-height:1;margin-bottom:10px;
+  transition:transform .6s var(--ease);
+}
+.row p{color:var(--mute);font-size:.98rem;max-width:400px}
+.row:hover h3{transform:translateX(10px)}
+.row:hover .n{color:var(--fg)}
+.comm-link{
+  display:inline-flex;align-items:center;gap:12px;margin-top:32px;padding:16px 28px;
+  border:1px solid var(--line2);border-radius:999px;
+  font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;
+  transition:background .4s,color .4s,border-color .4s;
+}
+.comm-link:hover{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+@media (max-width:860px){.comm{grid-template-columns:1fr}}
+
+/* ---------- reduced motion ---------- */
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition-duration:.01ms!important;transition-delay:0ms!important}
+  .reveal{opacity:1;transform:none}
+  .statement .w{opacity:1}
+  .track{animation:none}
+  .redact::after{display:none}
+  .flash{display:none}
+  .logo-wrap::before{animation:none}
+  .wcinvite{animation:invIn .01s linear 4s forwards!important}
+  .wcinvite.show{animation:none!important}
+}
+</style>
+</head>
+<body class="loading">
+
+<div class="gridbg" aria-hidden="true"></div>
+<canvas id="grid" aria-hidden="true"></canvas>
+<div class="flash" id="flash" aria-hidden="true"></div>
+<div class="vignette" aria-hidden="true"></div>
+<div class="noise" aria-hidden="true"></div>
+<div class="cursor" aria-hidden="true"></div>
+<div class="hud tl" aria-hidden="true"><span class="dot"></span>signal active</div>
+<div class="hud tr" aria-hidden="true"><span id="hudScroll">000</span>%</div>
+<div class="hud bl" aria-hidden="true">0x<span id="hudHex">7F3A9C</span> · rules: optional</div>
+
+<nav aria-label="Main">
+  <div class="pill" id="pill">
+    <span class="pill-ind" id="ind"></span>
+    <a class="nl active" href="#top" data-t="Home">Home</a>
+    <a class="nl" href="#about" data-t="About">About</a>
+    <a class="nl" href="#domains" data-t="Domains">Domains</a>
+    <a class="join" href="https://discord.gg/2Ubc9GwVRA" target="_blank" rel="noopener">Join</a>
+  </div>
+</nav>
+
+<main>
+  <section id="top">
+    <div class="logo-wrap" id="logoWrap">
+      <h1 class="logo" id="logo" aria-label="WeCheat">
+        <svg class="star" viewBox="0 0 100 100" aria-hidden="true">
+          <defs>
+            <linearGradient id="sg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#e0212f"/>
+              <stop offset=".55" stop-color="#b3000e"/>
+              <stop offset="1" stop-color="#4a0005"/>
+            </linearGradient>
+          </defs>
+          <polygon points="50,2 61,36 98,36 68,57 79,92 50,71 21,92 32,57 2,36 39,36" fill="url(#sg)" stroke="rgba(255,255,255,.25)" stroke-width="1.2" stroke-linejoin="round"/>
+        </svg>
+        <span class="line l-we" aria-hidden="true"><span class="ch" style="--i:0">W</span><span class="ch" style="--i:1">E</span></span>
+        <span class="line l-cheat" aria-hidden="true"><span class="ch" style="--i:2">C</span><span class="ch" style="--i:3">H</span><span class="ch" style="--i:4">E</span><span class="ch" style="--i:5">A</span><span class="ch" style="--i:6">T</span></span>
+        <span class="scan"></span>
+      </h1>
+    </div>
+    <p class="tagline" id="tagline">you found us</p>
+    <div class="cue" aria-hidden="true"><span>scroll</span><i></i></div>
+  </section>
+
+  <section id="about">
+    <div class="wrap">
+      <div class="label reveal">(01) About</div>
+      <p class="statement" id="statement">A server for people who never read the rules to the end. Minecraft, games, systems — if there's a rule, someone here already found the way around it. And when we're not doing that, we make things look good.</p>
+      <p class="sub reveal">Cheating is a mindset. Curiosity with the <span class="redact">safety</span> off. Come for the shortcuts, stay for the design.</p>
+    </div>
+  </section>
+
+  <section id="domains">
+    <div class="wrap">
+      <div class="label reveal">(02) Domains</div>
+      <div class="cards">
+        <article class="card reveal">
+          <span class="tag">Main</span>
+          <div class="num">01</div>
+          <div><h3>Minecraft</h3><p>Clients, <span class="redact">exploits</span>, anticheat cat-and-mouse. The place to talk about getting an edge.</p></div>
+        </article>
+        <article class="card reveal" style="--d:90ms">
+          <div class="num">02</div>
+          <div><h3>Everything else</h3><p>Games, systems, <span class="redact">shortcuts</span>. Cheating isn't one game — it's a way of looking at all of them.</p></div>
+        </article>
+        <article class="card reveal">
+          <div class="num">03</div>
+          <div><h3>Graphics</h3><p>Design that's actually good. Share work, get honest feedback, borrow inspiration.</p></div>
+        </article>
+        <article class="card reveal" style="--d:90ms">
+          <span class="tag">Open</span>
+          <div class="num">04</div>
+          <div><h3>Community</h3><p>Quiet by default. Loud when it matters. Nobody here is a stranger for long.</p></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="commissions">
+    <div class="wrap">
+      <div class="label reveal"><span>(03) <span class="redact">Paid</span> work</span></div>
+      <div class="comm">
+        <h2 class="comm-h reveal">Need<br>something<br><em>made?</em></h2>
+        <div class="comm-list">
+          <div class="row reveal">
+            <span class="n">A</span>
+            <div><h3>Custom configs</h3><p>Paid and made to order, built around what you need.</p></div>
+          </div>
+          <div class="row reveal" style="--d:90ms">
+            <span class="n">B</span>
+            <div><h3>Graphics design</h3><p>Logos, banners, avatars and more. Paid and made to order.</p></div>
+          </div>
+          <a class="comm-link reveal" href="https://discord.gg/2Ubc9GwVRA" target="_blank" rel="noopener">Join the server to get a quote ↗</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="marquee" aria-hidden="true">
+    <div class="track" id="track"></div>
+  </div>
+
+  <section id="join">
+    <div class="wrap">
+      <div class="label reveal">(04) Join</div>
+      <h2 class="big reveal"><span class="redact">Still here?</span><br><em>Come in.</em></h2>
+      <a class="cta reveal" id="cta" href="https://discord.gg/2Ubc9GwVRA" target="_blank" rel="noopener">
+        <span class="inner">Enter the server
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>
+        </span>
+      </a>
+      <p class="note reveal">Opens Discord · discord.gg/2Ubc9GwVRA</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>© 2026 WeCheat</span>
+  <span>Not affiliated with Mojang or Microsoft</span>
+  <a href="#top">Back to top ↑</a>
+</footer>
+
+<input type="checkbox" id="invOff" class="inv-off" tabindex="-1" aria-hidden="true">
+<div class="wcinvite" id="wcinvite" role="dialog" aria-labelledby="invTitle">
+  <label class="inv-x" for="invOff" role="button" tabindex="0" aria-label="Close">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>
+  </label>
+  <div class="inv-label"><i></i>Open for orders</div>
+  <h3 id="invTitle">Join the server</h3>
+  <p>Come hang out with us on Discord. We also take paid commissions:</p>
+  <ul>
+    <li>Custom configs</li>
+    <li>Graphics design</li>
+    <li>Logos &amp; more</li>
+  </ul>
+  <a class="inv-cta" href="https://discord.gg/2Ubc9GwVRA" target="_blank" rel="noopener">
+    Join
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>
+  </a>
+</div>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fine = matchMedia('(hover:hover) and (pointer:fine)').matches;
+  const $ = (s, c = document) => c.querySelector(s);
+  const $$ = (s, c = document) => [...c.querySelectorAll(s)];
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  /* ---------- text scramble ---------- */
+  const GLYPHS = '!<>-_\\/[]{}—=+*^?#01';
+  function scramble(el, to) {
+    const from = el.textContent, len = Math.max(from.length, to.length), q = [];
+    for (let i = 0; i < len; i++) {
+      const start = Math.floor(Math.random() * 16);
+      q.push({ from: from[i] || '', to: to[i] || '', start, end: start + 10 + Math.floor(Math.random() * 16), ch: '' });
+    }
+    cancelAnimationFrame(el._r);
+    let f = 0;
+    (function tick() {
+      let out = '', done = 0;
+      q.forEach(it => {
+        if (f >= it.end) { done++; out += it.to; }
+        else if (f >= it.start) {
+          if (!it.ch || Math.random() < .28) it.ch = GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+          out += it.ch;
+        } else out += it.from;
+      });
+      el.textContent = out;
+      if (done < q.length) { f++; el._r = requestAnimationFrame(tick); }
+    })();
+  }
+
+  /* ---------- intro: logo is the first thing ---------- */
+  const body = document.body;
+  function intro() {
+    body.classList.add('logo-in');
+    const wait = reduce ? 0 : 1900;
+    setTimeout(() => {
+      body.classList.add('ui-in');
+      body.classList.remove('loading');
+      startTagline();
+      startGlitch();
+    }, wait);
+  }
+  const fontsReady = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+  Promise.race([fontsReady, new Promise(r => setTimeout(r, 1500))]).then(() => requestAnimationFrame(() => setTimeout(intro, reduce ? 0 : 250)));
+
+  /* rotating scrambled tagline */
+  function startTagline() {
+    if (reduce) return;
+    const el = $('#tagline');
+    const lines = ['rules are suggestions', 'the shortcut is the point', 'minecraft · cheating · graphics', 'you found us'];
+    let i = 0;
+    scramble(el, lines[i]);
+    setInterval(() => { i = (i + 1) % lines.length; scramble(el, lines[i]); }, 3400);
+  }
+
+  /* occasional glitch */
+  function startGlitch() {
+    if (reduce) return;
+    const logo = $('#logo');
+    (function next() {
+      setTimeout(() => {
+        logo.classList.remove('glitch'); void logo.offsetWidth; logo.classList.add('glitch');
+        next();
+      }, 3800 + Math.random() * 4200);
+    })();
+  }
+
+  /* logo tilt with pointer */
+  if (fine && !reduce) {
+    const wrap = $('#logoWrap'), logo = $('#logo');
+    let tx = 0, ty = 0, cx = 0, cy = 0;
+    addEventListener('pointermove', e => {
+      tx = (e.clientX / innerWidth - .5);
+      ty = (e.clientY / innerHeight - .5);
+    });
+    (function loop() {
+      cx += (tx - cx) * .06; cy += (ty - cy) * .06;
+      wrap.style.transform = `rotateY(${cx * 10}deg) rotateX(${-cy * 8}deg)`;
+      requestAnimationFrame(loop);
+    })();
+  }
+
+  /* ---------- reactive grid canvas ---------- */
+  const cv = $('#grid'), ctx = cv.getContext('2d');
+  const CELL = 64;
+  let W, H, cols, rows, heat, dpr;
+  let mc = -99, mr = -99;
+  function sizeGrid() {
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cols = Math.ceil(W / CELL); rows = Math.ceil(H / CELL);
+    heat = new Float32Array(cols * rows);
+  }
+  sizeGrid();
+  addEventListener('resize', sizeGrid);
+  addEventListener('pointermove', e => { mc = e.clientX / CELL; mr = e.clientY / CELL; });
+  addEventListener('pointerleave', () => { mc = mr = -99; });
+  function drawGrid() {
+    // cursor heat
+    if (mc > -50) {
+      const R = 3.4;
+      for (let r = Math.max(0, Math.floor(mr - R)); r <= Math.min(rows - 1, Math.ceil(mr + R)); r++)
+        for (let c = Math.max(0, Math.floor(mc - R)); c <= Math.min(cols - 1, Math.ceil(mc + R)); c++) {
+          const d = Math.hypot(c + .5 - mc, r + .5 - mr);
+          if (d < R) { const v = 1 - d / R; const i = r * cols + c; if (v > heat[i]) heat[i] = v; }
+        }
+    }
+    ctx.clearRect(0, 0, W, H);
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < cols; c++) {
+        const i = r * cols + c, h = heat[i];
+        if (h > .01) {
+          ctx.fillStyle = `rgba(255,255,255,${h * h * .14})`;
+          ctx.fillRect(c * CELL + 1, r * CELL + 1, CELL - 1, CELL - 1);
+          ctx.strokeStyle = `rgba(255,255,255,${h * .35})`;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(c * CELL + .5, r * CELL + .5, CELL, CELL);
+          heat[i] = h * .93;
+        }
+      }
+  }
+  if (!reduce) {
+    // idle twinkle
+    setInterval(() => { if (heat) heat[Math.floor(Math.random() * heat.length)] = .55 + Math.random() * .4; }, 260);
+    // drifting dust: ~40 tiny rects per frame, no allocations
+    const dust = Array.from({ length: 40 }, () => ({
+      x: Math.random(), y: Math.random(), v: .00006 + Math.random() * .00014,
+      a: .1 + Math.random() * .28, p: Math.random() * 6.28, s: Math.random() < .2 ? 2 : 1
+    }));
+    function drawDust() {
+      const n = W < 700 ? 18 : 40;
+      ctx.fillStyle = '#fff';
+      for (let i = 0; i < n; i++) {
+        const d = dust[i];
+        d.y -= d.v;
+        if (d.y < -.02) { d.y = 1.02; d.x = Math.random(); }
+        ctx.globalAlpha = d.a * (.55 + .45 * Math.sin(d.p + d.y * 14));
+        ctx.fillRect(d.x * W + Math.sin(d.p + d.y * 7) * 16, d.y * H, d.s, d.s);
+      }
+      ctx.globalAlpha = 1;
+    }
+    (function gloop() { drawGrid(); drawDust(); requestAnimationFrame(gloop); })();
+  }
+
+  /* ---------- custom cursor ---------- */
+  if (fine) {
+    const cur = $('.cursor'), fl = $('#flash');
+    let x = 0, y = 0, tx = 0, ty = 0, fx = 0, fy = 0;
+    addEventListener('pointermove', e => { tx = e.clientX; ty = e.clientY; cur.classList.add('on'); if (!reduce) fl.classList.add('on'); });
+    document.addEventListener('mouseleave', () => { cur.classList.remove('on'); fl.classList.remove('on'); });
+    (function loop() {
+      x += (tx - x) * .22; y += (ty - y) * .22;
+      cur.style.transform = `translate(${x}px,${y}px)`;
+      if (!reduce) {
+        fx += (tx - fx) * .07; fy += (ty - fy) * .07;
+        fl.style.transform = `translate3d(${fx}px,${fy}px,0)`;
+      }
+      requestAnimationFrame(loop);
+    })();
+    $$('a, .card').forEach(el => {
+      el.addEventListener('mouseenter', () => cur.classList.add('big'));
+      el.addEventListener('mouseleave', () => cur.classList.remove('big'));
+    });
+  }
+
+  /* ---------- pill nav: sliding indicator + scrollspy ---------- */
+  const ind = $('#ind'), links = $$('.pill a.nl');
+  let activeLink = links[0];
+  function moveInd(a) {
+    ind.style.width = a.offsetWidth + 'px';
+    ind.style.transform = `translateX(${a.offsetLeft}px)`;
+    ind.style.opacity = 1;
+  }
+  links.forEach(a => {
+    a.addEventListener('mouseenter', () => { moveInd(a); if (!reduce) scramble(a, a.dataset.t); });
+    a.addEventListener('mouseleave', () => moveInd(activeLink));
+  });
+  addEventListener('resize', () => moveInd(activeLink));
+  document.fonts && document.fonts.ready.then(() => moveInd(activeLink));
+  setTimeout(() => moveInd(activeLink), 100);
+
+  const sections = ['top', 'about', 'domains'].map(id => document.getElementById(id));
+  function spy() {
+    let cur = sections[0];
+    sections.forEach(s => { if (s.getBoundingClientRect().top < innerHeight * .4) cur = s; });
+    const nxt = links.find(a => a.getAttribute('href') === '#' + cur.id) || links[0];
+    if (nxt !== activeLink) {
+      activeLink.classList.remove('active'); nxt.classList.add('active'); activeLink = nxt; moveInd(nxt);
+    }
+  }
+
+  /* ---------- reveal on scroll ---------- */
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('in'); io.unobserve(e.target);
+      if (!reduce && e.target.classList.contains('label') && !e.target.querySelector('.redact')) scramble(e.target, e.target.textContent);
+    }
+  }), { threshold: .15 });
+  $$('.reveal').forEach(el => io.observe(el));
+
+  /* ---------- scroll-lit statement ---------- */
+  const st = $('#statement');
+  const words = st.textContent.trim().split(/\s+/);
+  st.textContent = '';
+  const REDACT = new Set(['rules', 'someone', 'way', 'around']);
+  const spans = words.map(w => {
+    const s = document.createElement('span'); s.className = 'w'; s.textContent = w;
+    if (REDACT.has(w.toLowerCase().replace(/[^a-z]/g, ''))) s.classList.add('redact');
+    st.appendChild(s); st.appendChild(document.createTextNode(' ')); return s;
+  });
+  function lit() {
+    const r = st.getBoundingClientRect();
+    const p = clamp((innerHeight * .85 - r.top) / (r.height + innerHeight * .25), 0, 1);
+    const n = Math.round(p * spans.length * 1.05);
+    spans.forEach((s, i) => s.classList.toggle('lit', i < n));
+  }
+
+  /* ---------- redaction peek: one bar folds open now and then ---------- */
+  if (!reduce && matchMedia('(hover:hover)').matches) {
+    setInterval(() => {
+      const c = $$('.redact').filter(el => {
+        const r = el.getBoundingClientRect();
+        if (r.top < 90 || r.bottom > innerHeight - 40) return false;
+        if (el.classList.contains('w') && !el.classList.contains('lit')) return false;
+        const rv = el.closest('.reveal');
+        if (rv && !rv.classList.contains('in')) return false;
+        return !el.matches(':hover');
+      });
+      if (!c.length) return;
+      const el = c[Math.floor(Math.random() * c.length)];
+      el.classList.add('peek');
+      setTimeout(() => el.classList.remove('peek'), 1500);
+    }, 5200);
+  }
+
+  /* ---------- card spotlight ---------- */
+  $$('.card').forEach(c => c.addEventListener('pointermove', e => {
+    const r = c.getBoundingClientRect();
+    c.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+    c.style.setProperty('--my', (e.clientY - r.top) + 'px');
+  }));
+
+  /* ---------- marquee ---------- */
+  const star = '<svg viewBox="0 0 100 100"><polygon points="50,2 61,36 98,36 68,57 79,92 50,71 21,92 32,57 2,36 39,36" fill="#c1000f"/></svg>';
+  const egg = '<a class="egg" href="https://discord.gg/2Ubc9GwVRA" target="_blank" rel="noopener" tabindex="-1">We Cheat</a>';
+  const unit = '<span>' + egg + star + '<b>Minecraft</b>' + star + '<b>Graphics</b>' + star + '</span>';
+  const half = unit + unit;
+  $('#track').innerHTML = half + half;
+
+  /* easter egg: hovering "We Cheat" in the marquee glows and invites you in */
+  if (fine) {
+    const tip = document.createElement('div');
+    tip.className = 'egg-tip'; tip.setAttribute('aria-hidden', 'true'); tip.textContent = 'psst. join us ↗';
+    document.body.appendChild(tip);
+    const track = $('#track');
+    let tx = 0, ty = 0;
+    const place = () => { tip.style.transform = `translate(${tx + 22}px,${ty + 22}px)`; };
+    addEventListener('pointermove', e => { tx = e.clientX; ty = e.clientY; place(); });
+    track.addEventListener('mouseover', e => {
+      if (!e.target.closest('.egg')) return;
+      tip.classList.add('on');
+      if (!reduce) scramble(tip, 'psst. join us ↗');
+    });
+    track.addEventListener('mouseout', e => {
+      if (e.target.closest('.egg') && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.egg'))) tip.classList.remove('on');
+    });
+  }
+
+  /* ---------- magnetic CTA ---------- */
+  if (fine && !reduce) {
+    const cta = $('#cta');
+    cta.addEventListener('pointermove', e => {
+      const r = cta.getBoundingClientRect();
+      const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      cta.style.transform = `translate(${dx * .25}px,${dy * .35}px)`;
+    });
+    cta.addEventListener('pointerleave', () => { cta.style.transform = ''; cta.style.transition = 'transform .6s cubic-bezier(.16,1,.3,1)'; });
+    cta.addEventListener('pointerenter', () => { cta.style.transition = 'none'; });
+  }
+
+  /* ---------- invite pop-up (CSS reveals it after 4s even without JS; JS adds earlier triggers + memory) ---------- */
+  (() => {
+    const pop = $('#wcinvite'), off = $('#invOff'), x = $('.inv-x', pop);
+    if (!pop || !off) return;
+    let seen = false;
+    try { seen = sessionStorage.getItem('wc-pop') === '1'; } catch (e) {}
+    if (seen) { off.checked = true; return; }
+    if (innerHeight > 1400) pop.classList.add('top');
+    const open = () => pop.classList.add('show');
+    const remember = () => {
+      try { sessionStorage.setItem('wc-pop', '1'); } catch (e) {}
+      removeEventListener('scroll', onScrollPop);
+    };
+    function onScrollPop() {
+      if (scrollY > innerHeight * .35 && body.classList.contains('ui-in')) open();
+    }
+    off.addEventListener('change', () => { if (off.checked) remember(); });
+    $('.inv-cta', pop).addEventListener('click', () => { off.checked = true; remember(); });
+    x.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); off.click(); } });
+    addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !off.checked && getComputedStyle(pop).visibility === 'visible') off.click();
+    });
+    addEventListener('scroll', onScrollPop, { passive: true });
+    const arm = () => setTimeout(open, 2800);
+    ['pointermove', 'pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, arm, { once: true, passive: true }));
+  })();
+
+  /* ---------- progress, HUD, tab easter egg ---------- */
+  const hudS = $('#hudScroll'), hudHex = $('#hudHex');
+  function prog() {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    const p = max > 0 ? clamp(scrollY / max, 0, 1) : 0;
+    document.body.classList.toggle('scrolled', scrollY > innerHeight * .35);
+    hudS.textContent = String(Math.round(p * 100)).padStart(3, '0');
+  }
+  if (!reduce) {
+    setInterval(() => {
+      hudHex.textContent = Math.floor(Math.random() * 0xFFFFFF).toString(16).toUpperCase().padStart(6, '0');
+    }, 1400);
+  }
+  document.addEventListener('visibilitychange', () => {
+    document.title = document.hidden ? 'come back…' : 'WeCheat';
+  });
+  console.log('%cWE CHEAT', 'font:900 28px Arial Black;color:#fff;background:#0a0a0a;padding:6px 14px', '\nyou read the source. of course you did. → https://discord.gg/2Ubc9GwVRA');
+
+  /* ---------- scroll loop ---------- */
+  let ticking = false;
+  function onScroll() {
+    if (ticking) return; ticking = true;
+    requestAnimationFrame(() => { spy(); lit(); prog(); ticking = false; });
+  }
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', onScroll);
+  spy(); lit(); prog();
+})();
+</script>
+</body>
+</html>
